@@ -1,0 +1,29 @@
+﻿# AAMO's settings menu in the Community Mod Framework (CMF, a dependency).
+# The two on_actions are CMF's extension points (its in_game/common/on_action/
+# cmf_on_actions.txt): cmf_on_mod_registration runs at game start on CMF's storage
+# country, after the lobby and on every load for each human country, and when the
+# menu opens; cmf_on_callback runs after a setting is changed, with
+# var:cmf_callback holding the setting's flag. Scope: country.
+cmf_on_mod_registration = {
+	on_actions = {
+		aamo_on_register_cmf_mod
+	}
+}
+
+aamo_on_register_cmf_mod = {
+	effect = {
+		aamo_register_cmf_mod = yes
+	}
+}
+
+cmf_on_callback = {
+	on_actions = {
+		aamo_on_cmf_callback
+	}
+}
+
+aamo_on_cmf_callback = {
+	effect = {
+		aamo_handle_cmf_callback = yes
+	}
+}

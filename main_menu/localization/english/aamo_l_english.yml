@@ -1,0 +1,7 @@
+﻿l_english:
+ rule_aamo_scope: "(AAMO) Scope: Manpower Buildings and Ships"
+ setting_aamo_scope_europe: "Europe to Central Asia"
+ setting_aamo_scope_europe_desc: "For AI countries only: AAMO builds manpower buildings for countries of rank Duchy and above whose capital lies in Europe, the Middle East, North Africa or Central Asia, and lays down ships for the naval powers whose capital lies there. The Mod Menu (Community Mod Framework) can change the scope during the game."
+ setting_aamo_scope_world: "The Whole World"
+ aamo_fair_investment: "AAMO: paid at the normal price"
+ setting_aamo_scope_world_desc: "For AI countries only: AAMO runs for every country of rank Duchy and above, anywhere in the world, and lays down ships for all 23 naval powers. More countries to evaluate, so it costs some performance. The Mod Menu (Community Mod Framework) can change the scope during the game."

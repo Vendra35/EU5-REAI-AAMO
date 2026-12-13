@@ -1,0 +1,188 @@
+﻿# AAMO's CMF settings. Every setting is GLOBAL (cmm_register_global_*): AAMO runs
+# for AI countries, which never register settings of their own, and in
+# multiplayer only the host may change them. Each value is copied into a plain
+# global variable (CMF's alias effects), which AAMO's script values and triggers
+# read behind has_global_variable - a quoted read of CMF's map would log errors
+# whenever a key is missing (KB
+# scope.a-quoted-map-read-of-a-missing-key-errors-in-script-and-not-in-gui).
+# The argument names are the ones each CMF effect's body reads
+# (cmm_core_*_setting_effects.txt, cmm_core_alias_effects.txt); an extra or a
+# missing one would kill the call silently (KB
+# errors.unused-argument-kills-the-scripted-effect).
+# Scope: country (the country registering: CMF's storage country or a player).
+
+aamo_register_cmf_mod = {
+	# Who and until when. The scope starts at the lobby's game rule aamo_scope
+	# (the default is written only while the key is missing,
+	# cmm_core_dropdown_setting_effects.txt): the rule stays the way to choose it
+	# for an observer, whose menu is read-only (KB
+	# gui.a-scripted-gui-execute-never-reaches-script-in-observer-mode).
+	if = {
+		limit = { has_game_rule = aamo_scope_world }
+		cmm_register_global_dropdown_setting = {
+			mod_id = aamo
+			setting_id = scope
+			tab_id = settings
+			group_id = scope
+			default_index = 2
+			option_count = 2
+		}
+	}
+	else = {
+		cmm_register_global_dropdown_setting = {
+			mod_id = aamo
+			setting_id = scope
+			tab_id = settings
+			group_id = scope
+			default_index = 1
+			option_count = 2
+		}
+	}
+	cmm_register_global_numeric_setting = {
+		mod_id = aamo
+		setting_id = end_year
+		tab_id = settings
+		group_id = scope
+		default_value = 1737
+		min_value = 1337
+		max_value = 1837
+		step_value = 10
+	}
+
+	# Manpower buildings (the yearly pulse, AAMO_on_actions.txt). The monthly recruiter and its
+	# four settings (recruit, peace_balance, war_balance, manpower_pool) left after 1.4.1: CMF
+	# rebuilds its lists at every registration, so they leave a running campaign's menu, and
+	# the values a save still holds are read by nothing.
+	cmm_register_global_bool_setting = {
+		mod_id = aamo
+		setting_id = build
+		tab_id = settings
+		group_id = buildings
+		default_value = 1
+	}
+	cmm_register_global_numeric_setting = {
+		mod_id = aamo
+		setting_id = build_balance
+		tab_id = settings
+		group_id = buildings
+		default_value = 75
+		min_value = 0
+		max_value = 1000
+		step_value = 25
+	}
+
+	# Ships for the naval powers (the monthly pulse's second helper)
+	cmm_register_global_bool_setting = {
+		mod_id = aamo
+		setting_id = ships
+		tab_id = settings
+		group_id = navy
+		default_value = 1
+	}
+	cmm_register_global_numeric_setting = {
+		mod_id = aamo
+		setting_id = ship_balance
+		tab_id = settings
+		group_id = navy
+		default_value = 100
+		min_value = 0
+		max_value = 1000
+		step_value = 25
+	}
+	cmm_register_global_slider_setting = {
+		mod_id = aamo
+		setting_id = navy_share
+		tab_id = settings
+		group_id = navy
+		default_value = 75
+		min_value = 0
+		max_value = 100
+		step_value = 5
+	}
+	cmm_register_global_slider_setting = {
+		mod_id = aamo
+		setting_id = sailor_pool
+		tab_id = settings
+		group_id = navy
+		default_value = 50
+		min_value = 0
+		max_value = 100
+		step_value = 5
+	}
+	cmm_register_global_bool_setting = {
+		mod_id = aamo
+		setting_id = docks
+		tab_id = settings
+		group_id = navy
+		default_value = 1
+	}
+	aamo_sync_cmf_aliases = yes
+}
+
+# After a change in the menu: re-sync when the setting is one of AAMO's.
+aamo_handle_cmf_callback = {
+	if = {
+		limit = {
+			OR = {
+				var:cmf_callback = flag:aamo__scope
+				var:cmf_callback = flag:aamo__end_year
+				var:cmf_callback = flag:aamo__build
+				var:cmf_callback = flag:aamo__build_balance
+				var:cmf_callback = flag:aamo__ships
+				var:cmf_callback = flag:aamo__ship_balance
+				var:cmf_callback = flag:aamo__navy_share
+				var:cmf_callback = flag:aamo__sailor_pool
+				var:cmf_callback = flag:aamo__docks
+			}
+		}
+		aamo_sync_cmf_aliases = yes
+	}
+}
+
+# CMF's values into AAMO's global variables (read in script_values/
+# aamo_settings_values.txt and scripted_triggers/aamo_scripted_triggers.txt).
+aamo_sync_cmf_aliases = {
+	cmm_sync_dropdown_option_alias = {
+		setting = aamo__scope
+		index = 1
+		alias = aamo_scope_europe_set
+	}
+	cmm_sync_dropdown_option_alias = {
+		setting = aamo__scope
+		index = 2
+		alias = aamo_scope_world_set
+	}
+	cmm_sync_setting_alias = {
+		setting = aamo__end_year
+		alias = aamo_end_year
+	}
+	# Inverted: the variable exists only while the toggle is off
+	cmm_sync_bool_alias_inverted = {
+		setting = aamo__build
+		alias = aamo_build_off
+	}
+	cmm_sync_setting_alias = {
+		setting = aamo__build_balance
+		alias = aamo_build_balance
+	}
+	cmm_sync_bool_alias_inverted = {
+		setting = aamo__ships
+		alias = aamo_ships_off
+	}
+	cmm_sync_setting_alias = {
+		setting = aamo__ship_balance
+		alias = aamo_ship_balance
+	}
+	cmm_sync_setting_alias = {
+		setting = aamo__navy_share
+		alias = aamo_navy_share
+	}
+	cmm_sync_setting_alias = {
+		setting = aamo__sailor_pool
+		alias = aamo_sailor_pool
+	}
+	cmm_sync_bool_alias_inverted = {
+		setting = aamo__docks
+		alias = aamo_docks_off
+	}
+}

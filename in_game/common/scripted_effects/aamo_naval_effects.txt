@@ -1,0 +1,283 @@
+﻿# AAMO: ships for the naval powers - the monthly pulse's second helper
+# (AAMO_on_actions.txt, aamo_major_ship_spawning_helper). The engine picks the
+# best ship of the category (create_sub_unit_of_category, effects.log:1314,
+# scope location; vanilla lays ships down that way in
+# events/debug/qa_debug.txt:1856), in the capital's port or, when the
+# capital has none, another port the country controls (random_owned_location,
+# effects.log:8966; is_port, triggers.log:7364). Three transports for every
+# heavy ship, the escort ratio the engine's own AI asks for
+# (AI_HEAVY_SHIP_RATIO_FOR_TRANSPORTS = 0.25, 00_defines.txt:851); no light
+# ships. The galley powers' warship is a galley until the Age of Absolutism.
+# Prices are FIXED, as the regiments' are (the author's decision). Gold: the
+# base game's category price, 100 for a transport and 200 for a heavy ship
+# (prices/02_units.txt:105-153; the recruit panel shows 'Transport Build
+# Cost 100.00' before the market's discount). Sailors: the crew of the
+# age's ship, and script counts sailors in THOUSANDS, as it counts manpower
+# (England's save reads sailors=1.6122 where the top bar shows 1,618;
+# vanilla's own triggers read sailors >= 0.3 and monthly_sailors > 0.1), so
+# the crew_size of 00_age_templates_navy.txt IS the price: a cog's 0.040
+# is the 40 sailors the recruit panel shows - transport
+# 0.04/0.05/0.06/0.07/0.1/0.1, heavy ship 0.1/0.2/0.3/0.45/0.75/0.9 by age.
+# The first build charged 1 (a thousand) and gold rising by age; the
+# second charged 40..900 thousand, which no country holds, so the branch
+# never passed (measured 2026-09-27: aamo_ship_cycle in the save, no ship).
+# Every paying branch first asks can_build_units_of_category (vanilla's
+# form: parliament_issues/03_nobles_estate_parliament_issues.txt:1237): the
+# third build paid 200 gold and 0.3 sailors for a heavy ship no country
+# can build before the early carrack (age 2), and created nothing (the
+# author, 1450, England's sailors). Galleys: 100 gold (navy_galley_build)
+# and the age's crew 0.03/0.06/0.075/0.09/0.15/0.2.
+# A branch is the CURRENT age's price: a country that cannot pay it buys
+# nothing this month. sailors: triggers.log:10209; add_sailors:
+# effects.log:437. Scope: country.
+aamo_lay_down_ship_effect = {
+	if = {
+		limit = {
+			capital ?= {
+				is_port = yes
+				controller = root
+			}
+		}
+		capital = {
+			create_sub_unit_of_category = sub_unit_category:$category$
+		}
+	}
+	else = {
+		random_owned_location = {
+			limit = {
+				is_port = yes
+				controller = root
+			}
+			create_sub_unit_of_category = sub_unit_category:$category$
+		}
+	}
+}
+
+aamo_spawn_or_fail_transport_effect = {
+	if = {
+		limit = { current_age = age_6_revolutions }
+		if = {
+			limit = { can_build_units_of_category = sub_unit_category:navy_transport  gold >= 100  sailors >= 0.1 }
+			add_gold = -100
+			add_sailors = -0.1
+			aamo_lay_down_ship_effect = { category = navy_transport }
+		}
+	}
+	else_if = {
+		limit = { current_age = age_5_absolutism }
+		if = {
+			limit = { can_build_units_of_category = sub_unit_category:navy_transport  gold >= 100  sailors >= 0.1 }
+			add_gold = -100
+			add_sailors = -0.1
+			aamo_lay_down_ship_effect = { category = navy_transport }
+		}
+	}
+	else_if = {
+		limit = { current_age = age_4_reformation }
+		if = {
+			limit = { can_build_units_of_category = sub_unit_category:navy_transport  gold >= 100  sailors >= 0.07 }
+			add_gold = -100
+			add_sailors = -0.07
+			aamo_lay_down_ship_effect = { category = navy_transport }
+		}
+	}
+	else_if = {
+		limit = { current_age = age_3_discovery }
+		if = {
+			limit = { can_build_units_of_category = sub_unit_category:navy_transport  gold >= 100  sailors >= 0.06 }
+			add_gold = -100
+			add_sailors = -0.06
+			aamo_lay_down_ship_effect = { category = navy_transport }
+		}
+	}
+	else_if = {
+		limit = { current_age = age_2_renaissance }
+		if = {
+			limit = { can_build_units_of_category = sub_unit_category:navy_transport  gold >= 100  sailors >= 0.05 }
+			add_gold = -100
+			add_sailors = -0.05
+			aamo_lay_down_ship_effect = { category = navy_transport }
+		}
+	}
+	else_if = {
+		limit = { current_age = age_1_traditions }
+		if = {
+			limit = { can_build_units_of_category = sub_unit_category:navy_transport  gold >= 100  sailors >= 0.04 }
+			add_gold = -100
+			add_sailors = -0.04
+			aamo_lay_down_ship_effect = { category = navy_transport }
+		}
+	}
+}
+
+aamo_spawn_or_fail_heavy_ship_effect = {
+	if = {
+		limit = { current_age = age_6_revolutions }
+		if = {
+			limit = { can_build_units_of_category = sub_unit_category:navy_heavy_ship  gold >= 200  sailors >= 0.9 }
+			add_gold = -200
+			add_sailors = -0.9
+			aamo_lay_down_ship_effect = { category = navy_heavy_ship }
+		}
+	}
+	else_if = {
+		limit = { current_age = age_5_absolutism }
+		if = {
+			limit = { can_build_units_of_category = sub_unit_category:navy_heavy_ship  gold >= 200  sailors >= 0.75 }
+			add_gold = -200
+			add_sailors = -0.75
+			aamo_lay_down_ship_effect = { category = navy_heavy_ship }
+		}
+	}
+	else_if = {
+		limit = { current_age = age_4_reformation }
+		if = {
+			limit = { can_build_units_of_category = sub_unit_category:navy_heavy_ship  gold >= 200  sailors >= 0.45 }
+			add_gold = -200
+			add_sailors = -0.45
+			aamo_lay_down_ship_effect = { category = navy_heavy_ship }
+		}
+	}
+	else_if = {
+		limit = { current_age = age_3_discovery }
+		if = {
+			limit = { can_build_units_of_category = sub_unit_category:navy_heavy_ship  gold >= 200  sailors >= 0.3 }
+			add_gold = -200
+			add_sailors = -0.3
+			aamo_lay_down_ship_effect = { category = navy_heavy_ship }
+		}
+	}
+	else_if = {
+		limit = { current_age = age_2_renaissance }
+		if = {
+			limit = { can_build_units_of_category = sub_unit_category:navy_heavy_ship  gold >= 200  sailors >= 0.2 }
+			add_gold = -200
+			add_sailors = -0.2
+			aamo_lay_down_ship_effect = { category = navy_heavy_ship }
+		}
+	}
+	else_if = {
+		limit = { current_age = age_1_traditions }
+		if = {
+			limit = { can_build_units_of_category = sub_unit_category:navy_heavy_ship  gold >= 200  sailors >= 0.1 }
+			add_gold = -200
+			add_sailors = -0.1
+			aamo_lay_down_ship_effect = { category = navy_heavy_ship }
+		}
+	}
+}
+
+aamo_spawn_or_fail_galley_effect = {
+	if = {
+		limit = { current_age = age_6_revolutions }
+		if = {
+			limit = { can_build_units_of_category = sub_unit_category:navy_galley  gold >= 100  sailors >= 0.2 }
+			add_gold = -100
+			add_sailors = -0.2
+			aamo_lay_down_ship_effect = { category = navy_galley }
+		}
+	}
+	else_if = {
+		limit = { current_age = age_5_absolutism }
+		if = {
+			limit = { can_build_units_of_category = sub_unit_category:navy_galley  gold >= 100  sailors >= 0.15 }
+			add_gold = -100
+			add_sailors = -0.15
+			aamo_lay_down_ship_effect = { category = navy_galley }
+		}
+	}
+	else_if = {
+		limit = { current_age = age_4_reformation }
+		if = {
+			limit = { can_build_units_of_category = sub_unit_category:navy_galley  gold >= 100  sailors >= 0.09 }
+			add_gold = -100
+			add_sailors = -0.09
+			aamo_lay_down_ship_effect = { category = navy_galley }
+		}
+	}
+	else_if = {
+		limit = { current_age = age_3_discovery }
+		if = {
+			limit = { can_build_units_of_category = sub_unit_category:navy_galley  gold >= 100  sailors >= 0.075 }
+			add_gold = -100
+			add_sailors = -0.075
+			aamo_lay_down_ship_effect = { category = navy_galley }
+		}
+	}
+	else_if = {
+		limit = { current_age = age_2_renaissance }
+		if = {
+			limit = { can_build_units_of_category = sub_unit_category:navy_galley  gold >= 100  sailors >= 0.06 }
+			add_gold = -100
+			add_sailors = -0.06
+			aamo_lay_down_ship_effect = { category = navy_galley }
+		}
+	}
+	else_if = {
+		limit = { current_age = age_1_traditions }
+		if = {
+			limit = { can_build_units_of_category = sub_unit_category:navy_galley  gold >= 100  sailors >= 0.03 }
+			add_gold = -100
+			add_sailors = -0.03
+			aamo_lay_down_ship_effect = { category = navy_galley }
+		}
+	}
+}
+
+# The dock line (1.3.0): the yearly pulse's second helper (AAMO_on_actions.txt,
+# aamo_major_dock_building_helper) builds the best sailor building the country
+# has unlocked - naval base, grand shipyard, shipyard, dry dock, or the dock
+# that needs no advance - in up to four ports a year, the barracks loop's
+# shape and gates: the location can build it (can_build_building, local
+# requirements, is_port among them), the owner can pay the age's building
+# price, peasants are out of work there - the line employs soldiers
+# (port_buildings.txt pop_type = soldiers), and so do the barracks and the
+# armory (manpower_buildings.txt), whose measured loop gates on unemployed
+# PEASANTS, the pop that takes those jobs - nothing of the kind is at max level
+# or under construction, and the location was not picked this year. Paid at
+# the normal price (construct_building, cost_multiplier = 1). $building$ and
+# $price$ are the effect's arguments, as $category$ above. Scope: country.
+aamo_build_dock_line_effect = {
+	while = {
+		count = 4
+		random_owned_location = {
+			limit = {
+				can_build_building = building_type:$building$
+				owner = {
+					can_pay_price = price:$price$
+				}
+				unemployed_pops_of_pop_type_in_location = {
+					pop_type = pop_type:peasants
+					value >= 1
+				}
+				NOT = {
+					any_buildings_in_location = {
+						building_type = building_type:$building$
+						OR = {
+							is_at_max_level = yes
+							building_levels_under_construction > 0
+						}
+					}
+				}
+				NOT = {
+					has_variable = aamo_dock_built_here
+				}
+			}
+			construct_building = {
+				building_type = building_type:$building$
+				cost_multiplier = 1
+				cost_multiplier_reason = "aamo_fair_investment"
+			}
+			set_variable = {
+				name = aamo_dock_built_here
+				value = 1
+			}
+		}
+	}
+	every_owned_location = {
+		limit = {
+			has_variable = aamo_dock_built_here
+		}
+		remove_variable = aamo_dock_built_here
+	}
+}

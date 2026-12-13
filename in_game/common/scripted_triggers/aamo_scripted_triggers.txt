@@ -1,0 +1,163 @@
+﻿# AI Army & Manpower Overhaul - Scripted Triggers
+### Scope: the whole world?
+# The menu's choice when CMF has synced one; the lobby rule aamo_scope otherwise.
+aamo_scope_world_active = {
+	OR = {
+		has_global_variable = aamo_scope_world_set
+		AND = {
+			NOT = { has_global_variable = aamo_scope_europe_set }
+			has_game_rule = aamo_scope_world
+		}
+	}
+}
+
+### Scope: the region of the default option, "Europe to Central Asia"
+# The region REAI's AI Manpower rule uses, so that both mods mean the same
+# countries by that name: the capital in Europe (a continent,
+# map_data/definitions.txt:1) or in the Middle East, North Africa or Central
+# Asia (sub-continents, :2052, :5335, :1944). The guarded capital link and the
+# one-line tests in an OR are vanilla's shape (auto_modifiers/
+# byzantium.txt:402-409, advances/0_age_of_traditions.txt:247-252); the same
+# four lines stand in REAI's in_game/common/auto_modifiers/
+# REAI_auto_modifiers.txt, where a 2026-11 run showed the Middle East and
+# Central Asia inside (KB research/2026-11-25/reai-plan5a-aamo-plan-read-opus.md).
+# Until 1.4.1 the scope was a European capital or the tags TUR, MAM, MOR and
+# TUN; all four have their 1337 capital in this region. Scope: country.
+aamo_region_trigger = {
+	OR = {
+		capital ?= { continent = continent:europe }
+		capital ?= { sub_continent = sub_continent:middle_east }
+		capital ?= { sub_continent = sub_continent:north_africa }
+		capital ?= { sub_continent = sub_continent:central_asia }
+	}
+}
+
+### Manpower buildings: who the yearly builder runs for
+# Rank 2 (a duchy) and above: in the region, or anywhere under the world scope.
+aamo_army_scope_trigger = {
+	country_rank_level >= 2
+	OR = {
+		aamo_scope_world_active = yes
+		aamo_region_trigger = yes
+	}
+}
+
+### Manpower buildings: the money for the NEXT building of this year
+# The monthly balance must carry the building and leave a cushion: at least
+# the menu's Balance Needed to Build (75), plus a twelfth of it for each
+# building already begun this year (the values are in
+# script_values/aamo_settings_values.txt). monthly_balance is the last
+# month's (triggers.log:9307); every reading the builder wrote into a save
+# matched exactly one entry of the save's own recent_balance. The SECOND
+# line was meant as three
+# tenths of the country's monthly income: in the first game played with the
+# rural builder (N1, 2026-11-25) Poland built at a balance of a quarter of its
+# income, then stood at about zero for nine months and the AI closed 52 of
+# its 83 training fields (KB research/2026-11-25/
+# reai-n1-followup2-screens-money-opus.md). IT DOES NOT DO THAT.
+# monthly_income_total is not the country's monthly income: the builder's
+# own reading, written into the save, was 5 to 37% of the same month's
+# realized income in all 86 distinct readings of 46 countries, 1502 to 1512 (run N3,
+# KB research/2026-11-25/reai-n3-aamo-5c-measured-opus.md; Brandenburg, 1511:
+# read 106.53, the month's income 491.43). So the line is 1.4 to 11% of the
+# income; in that game it stood under 75 for 44 of 46 countries and raised
+# the door for two only (Hungary 117, Bohemia 103 for the first building -
+# not for the larger Mamluks and England: it follows a country's own share,
+# not its size). Later ages are not measured, and under a
+# menu balance set low this line is the one that decides. What the
+# engine's number is - which part of the income - is not known. The line
+# stays, because this is the build that was measured (the author,
+# 2026-11-25); no text may call it 30% of the income. Scope: country.
+aamo_build_money_trigger = {
+	monthly_balance >= aamo_build_next_balance_value
+	monthly_balance >= aamo_build_next_income_balance_value
+}
+
+### Manpower buildings: a country that keeps them closed gets no more this year
+# The AI closes buildings (is_opened = no; triggers.log:7963, vanilla's own
+# closed filter gui/filters/42_building.txt:21), and a closed manpower
+# building gives nothing. In the 2026-11 observer games a country held either
+# none closed or many: 33 of some 146 countries of the scope stood at 5% of
+# their locations or more with the released AAMO, and 44 after ten years of
+# the rural builder (KB research/2026-11-25/
+# reai-n1-followup-closures-advance-opus.md). The conscription centre, which
+# replaces barracks and camps in the last age, counts too. percent in
+# any_owned_location is vanilla's (peace_treaties/rtr_rein_in_rebellion.txt:229;
+# it is the share of ALL owned locations that pass). Scope: country.
+aamo_manpower_buildings_open_trigger = {
+	NOT = {
+		any_owned_location = {
+			percent >= 0.05
+			any_buildings_in_location = {
+				is_opened = no
+				OR = {
+					building_type = building_type:armory
+					building_type = building_type:barracks
+					building_type = building_type:training_fields
+					building_type = building_type:regimental_camp
+					building_type = building_type:conscription_center
+				}
+			}
+		}
+	}
+}
+
+### Ships: the naval powers (the monthly pulse's second helper, AAMO_on_actions.txt)
+# The same 23 tags REAI's ship advance weights use, AAMO's own copy since it
+# runs without REAI. has_or_had_tag (triggers.log:5135) holds after a country
+# forms Spain, Great Britain or the Netherlands; MLC is Malacca's formable
+# tag, minted by flavor_maj.txt:1501, SNG its Singapura before it. Hansa out:
+# a building-type country holds no navy.
+aamo_naval_power_trigger = {
+	OR = {
+		has_or_had_tag = ENG
+		has_or_had_tag = POR
+		has_or_had_tag = CAS
+		has_or_had_tag = ARA
+		has_or_had_tag = VEN
+		has_or_had_tag = GEN
+		has_or_had_tag = HOL
+		has_or_had_tag = ZEE
+		has_or_had_tag = DAN
+		has_or_had_tag = SWE
+		has_or_had_tag = TUR
+		has_or_had_tag = FRA
+		has_or_had_tag = KOR
+		has_or_had_tag = MNG
+		has_or_had_tag = JAP
+		has_or_had_tag = OMA
+		has_or_had_tag = KNI
+		has_or_had_tag = ALG
+		has_or_had_tag = TUN
+		has_or_had_tag = ATJ
+		has_or_had_tag = SNG
+		has_or_had_tag = MLC
+		has_or_had_tag = MAJ
+	}
+}
+### Ships: AAMO's scope - the region, or the world scope. No rank test, as
+# before: the naval powers are a list of their own. Since the release after
+# 1.4.1 the region takes the place of 'a European capital or TUR, MAM, MOR,
+# TUN', which lets Algiers and Oman in.
+aamo_naval_scope_trigger = {
+	OR = {
+		aamo_scope_world_active = yes
+		aamo_region_trigger = yes
+	}
+}
+### Ships: the galley powers - the Mediterranean, where the galley stayed the
+# warship until Lepanto; their fourth ship is a galley until the Age of Absolutism
+# (the galley advances end with the galleass, 2_ship_unlocks.txt:225-235),
+# a heavy ship after. Everyone else builds heavy ships from the first one
+# they unlock (the early carrack, age 2).
+aamo_galley_power_trigger = {
+	OR = {
+		has_or_had_tag = VEN
+		has_or_had_tag = GEN
+		has_or_had_tag = ARA
+		has_or_had_tag = TUR
+		has_or_had_tag = KNI
+		has_or_had_tag = ALG
+		has_or_had_tag = TUN
+	}
+}

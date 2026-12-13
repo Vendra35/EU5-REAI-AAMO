@@ -1,0 +1,19 @@
+﻿{
+	"name":	"REAI: Armies, Armadas & Manpower Overhaul",
+	"id":	"REAIAIArmy&ManpowerOverhaul",
+	"version":	"1.4.2",
+	"supported_game_version":	"1.4.*",
+	"short_description":	"Makes the AI build the manpower buildings a standing army lives on - barracks, armories and training fields - and the naval powers the transports and warships their wars need. Buildings are paid at the game's normal price, ships at a fixed price in gold and sailors.",
+	"tags":	["Balance", "Gameplay", "Historical", "Military"],
+	"relationships":	[
+		{
+			"rel_type":	"dependency",
+			"id":	"community_mod_framework",
+			"display_name":	"Community Mod Framework",
+			"resource_type":	"mod",
+			"version":	"2.*"
+		}
+	],
+	"game_custom_data":	{
+}
+}

@@ -1,0 +1,51 @@
+﻿# AAMO - the builder's own effects
+# What the yearly builder (on_action/AAMO_on_actions.txt) began is counted in
+# the save, so that a save tells the manpower buildings AAMO began from the
+# ones the game's own AI ordered (the author, 2026-11-25). Called in LOCATION
+# scope, inside the builder's ordered_owned_location, right after
+# construct_building. On the location: aamo_levels_begun, the times AAMO
+# called construct_building there, whoever owns it later, and aamo_last_year,
+# the year of the last call. On its owner: aamo_buildings_begun. They count
+# CALLS: construct_building hands nothing back that a script could test
+# (effects.log:1205-1216), so a call the engine refused would count too - a
+# reader sets the location's year beside the save's construction records to
+# see it. Nothing removes the three, and no player sees them. The counter is
+# vanilla's shape: set to 1 when absent, add 1 otherwise
+# (scripted_effects/country_effects.txt:1409-1423; change_variable needs its
+# operation, effects.log:1118). The location comes from its owner's own list
+# of locations, so the owner link holds, as it does in the loops themselves.
+# The two ifs without a body: the engine's load check logs a variable that is
+# set and never used ("is set but is never used", jomini_effect.cpp:1160; by
+# its own text a use in an unused scripted trigger or effect does not count),
+# and these are written for a save's reader. So each is read once as a
+# value, right after it is written; an if of a limit and nothing else is
+# vanilla's do-nothing branch (diseases/great_pestilence.txt:38-48), and
+# var:x >= n is how the ship helper reads its own counter.
+aamo_count_building_begun_effect = {
+	if = {
+		limit = { NOT = { has_variable = aamo_levels_begun } }
+		set_variable = { name = aamo_levels_begun value = 1 }
+	}
+	else = {
+		change_variable = { name = aamo_levels_begun add = 1 }
+	}
+	set_variable = { name = aamo_last_year value = current_year }
+	if = {
+		limit = {
+			var:aamo_levels_begun >= 1
+			var:aamo_last_year >= 1
+		}
+	}
+	owner = {
+		if = {
+			limit = { NOT = { has_variable = aamo_buildings_begun } }
+			set_variable = { name = aamo_buildings_begun value = 1 }
+		}
+		else = {
+			change_variable = { name = aamo_buildings_begun add = 1 }
+		}
+		if = {
+			limit = { var:aamo_buildings_begun >= 1 }
+		}
+	}
+}

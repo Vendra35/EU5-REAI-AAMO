@@ -1,0 +1,102 @@
+﻿# AAMO's settings as values: CMF's value when the menu has set one (a global
+# variable synced by aamo_sync_cmf_aliases), AAMO's fixed default otherwise -
+# the shape Faster Universalis reads its CMF settings with (fum_script_values.txt:1-11).
+
+aamo_end_year_value = {
+	if = {
+		limit = { has_global_variable = aamo_end_year }
+		value = global_var:aamo_end_year
+	}
+	else = {
+		value = 1737
+	}
+}
+
+aamo_build_balance_value = {
+	if = {
+		limit = { has_global_variable = aamo_build_balance }
+		value = global_var:aamo_build_balance
+	}
+	else = {
+		value = 75
+	}
+}
+# The monthly balance the NEXT manpower building of this year needs, in two
+# values that must both hold (aamo_build_money_trigger,
+# aamo_scripted_triggers.txt). The country's counter aamo_built_this_year is
+# set and removed by the yearly builder (AAMO_on_actions.txt) and read behind
+# exists, vanilla's shape (script_values/economy_satisfaction_target.txt:5).
+# First: the menu's Balance Needed to Build, and a twelfth of it more for each
+# building already begun - at 75: +75 for the first, +6.25 for each further
+# one, +143.75 for the twelfth, +218.75 for the twenty-fourth. A level's upkeep
+# is about 2.3 gold a month (a 1532 save, the median of 1,129 training-field
+# levels): a training field's upkeep is a good third of that step, and
+# nothing here sees an income that falls later. A named value as an operand
+# is vanilla's (script_values/building_caps.txt:981).
+aamo_build_next_balance_value = {
+	if = {
+		limit = { exists = var:aamo_built_this_year }
+		value = var:aamo_built_this_year
+	}
+	else = {
+		value = 0
+	}
+	divide = 12
+	add = 1
+	multiply = aamo_build_balance_value
+}
+# Second: three tenths of monthly_income_total, with the same twelfth for
+# each building begun. Meant as the cushion of a large economy; measured, it
+# is 1.4 to 11% of the month's income, because monthly_income_total reads only
+# a part of it (aamo_scripted_triggers.txt). (monthly_income_total as a
+# value: attribute_columns/06_country.txt:893; a value block after add:
+# script_values/bank_loan_takeover.txt:4).
+aamo_build_next_income_balance_value = {
+	if = {
+		limit = { exists = var:aamo_built_this_year }
+		value = var:aamo_built_this_year
+	}
+	else = {
+		value = 0
+	}
+	divide = 12
+	multiply = aamo_build_balance_value
+	add = {
+		value = monthly_income_total
+		multiply = 0.3
+	}
+}
+aamo_ship_balance_value = {
+	if = {
+		limit = { has_global_variable = aamo_ship_balance }
+		value = global_var:aamo_ship_balance
+	}
+	else = {
+		value = 100
+	}
+}
+# The navy a naval power builds up to: the menu's share (a percentage) of the
+# navy the engine expects for it. expected_navy_size is read as the army
+# trigger reads expected_army_size (aamo_scripted_triggers.txt).
+aamo_navy_ceiling_value = {
+	if = {
+		limit = { has_global_variable = aamo_navy_share }
+		value = global_var:aamo_navy_share
+		divide = 100
+	}
+	else = {
+		value = 0.75
+	}
+	multiply = root.expected_navy_size
+}
+# The menu gives a percentage; sailors_percentage is a fraction
+aamo_sailor_pool_value = {
+	if = {
+		limit = { has_global_variable = aamo_sailor_pool }
+		value = global_var:aamo_sailor_pool
+		divide = 100
+	}
+	else = {
+		value = 0.5
+	}
+}

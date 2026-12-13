@@ -1,0 +1,18 @@
+﻿# AAMO - who the manpower-building and ship scripts run for.
+# The default option keeps its key, aamo_scope_europe, and reads "Europe to
+# Central Asia" since the release after 1.4.1: rank 2+ countries whose capital
+# lies in Europe, the Middle East, North Africa or Central Asia (the region of
+# REAI's AI Manpower rule; before: Europe plus the Ottomans, the Mamluks,
+# Morocco and Tunis). World adds every rank 2+ country elsewhere; more
+# countries to evaluate, so it costs some performance.
+aamo_scope = {
+	default = aamo_scope_europe
+
+	aamo_scope_europe = {
+		flag = general_rule
+	}
+
+	aamo_scope_world = {
+		flag = general_rule
+	}
+}

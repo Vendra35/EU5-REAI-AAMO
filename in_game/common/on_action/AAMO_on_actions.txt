@@ -1,0 +1,570 @@
+﻿# AI Army & Manpower Overhaul - Core Logic
+# Manpower buildings, ships and docks for the AI countries of AAMO's scope
+# We connect to the main pulse
+yearly_country_pulse = {
+	on_actions = {
+		aamo_major_army_building_helper
+		aamo_major_dock_building_helper
+	}
+}
+
+monthly_country_pulse = {
+	on_actions = {
+		aamo_major_ship_spawning_helper
+	}
+}
+
+# Building Builder: Only rational and cheat-free construction
+# Once a year an AI country in AAMO's scope builds manpower buildings at the
+# normal price (construct_building, cost_multiplier = 1): in its towns and
+# cities barracks - armories before the barracks advance - and in its
+# countryside training fields, regimental camps once it has their advance
+# (the camp makes the training fields obsolete as the barracks do the armory,
+# building_types/manpower_buildings.txt:200, :248). Up to twelve of each pair a
+# year, the best-controlled location first: a building's manpower is its
+# levels' yield times the share of its jobs that is filled times the
+# location's control (a 1532 save and the author's screens, KB
+# research/2026-11-25/reai-plan5a-aamo-plan-read-opus.md), so a level at half
+# control gives half. One location a pass, the highest first, is vanilla's own
+# loop (events/DHE/flavor_ERE.txt:339-349: a while around
+# ordered_owned_location with max = 1; order_by = local_control:
+# missions/generic_progress_and_literacy_mission_pack.txt:397;
+# check_range_bounds = no keeps a pass that finds no location out of the log,
+# effects.log:6927).
+# The money: a building is begun only at the menu's balance or better, and
+# each building begun this year raises what the next one needs
+# (aamo_build_money_trigger, aamo_scripted_triggers.txt; the counter
+# aamo_built_this_year is the country's, shared by the four loops and removed
+# at the end). The towns and cities come first. At the menu's 75, at least
+# +75 for the first building, +144 for the twelfth and +219 for the
+# twenty-fourth. The trigger's second line was written as three tenths of the
+# monthly income and is NOT that: monthly_income_total read 5 to 37% of the
+# month's income in every one of 86 readings of a 1502-1512 game
+# (aamo_scripted_triggers.txt has the numbers). In that game it raised the
+# door for Hungary and Bohemia only; it can still decide for another economy
+# or under a low menu balance, so those three numbers are minimums. It stays
+# as it was measured. A country that keeps manpower buildings
+# closed in 5% of its locations builds nothing that year
+# (aamo_manpower_buildings_open_trigger).
+# Nothing is built where a manpower building stands closed (is_opened,
+# triggers.log:7963; vanilla's own closed filter is is_opened = no,
+# gui/filters/42_building.txt:21): a closed building gives no manpower.
+# What the builder did is written into the save (the author, 2026-11-25), so
+# that a save tells the manpower buildings AAMO began from the ones the
+# game's own AI ordered. Counted at every construct_building call
+# (aamo_count_building_begun_effect, scripted_effects/aamo_builder_effects.txt):
+# aamo_buildings_begun on the country, aamo_levels_begun and aamo_last_year
+# (the year of the last call) on the location. And the builder's own reading,
+# on the country, of the last year its trigger passed: aamo_read_year (that
+# year), aamo_read_balance and aamo_read_income (what the money gate read that
+# day), aamo_read_door (what the income line's value came to before the first
+# building) and aamo_read_built (the construct_building calls of that year). Nothing in
+# the mod acts on these eight or removes them, and no player sees them. The
+# docks' builder is not counted.
+# Until 1.4.1 a monthly helper also recruited regulars. It is gone (the
+# author, 2026-11-25): on every saved day read of the long observer games
+# (a save every five years) its full gate stood shut on the save's net
+# manpower field (open on 2 of 960 country-saves on its gross one), and the
+# engine recruits by itself what the manpower income carries.
+aamo_major_army_building_helper = {
+	trigger = {
+		# Off in the CMF menu (aamo_cmm_effects.txt)
+		NOT = { has_global_variable = aamo_build_off }
+		is_ai = yes
+		current_year <= aamo_end_year_value
+		# Who: rank 2+ with its capital in the region, or anywhere under the
+		# world scope (aamo_scripted_triggers.txt)
+		aamo_army_scope_trigger = yes
+		# The balance for one building at least: the year's counter is not set
+		# yet, so this asks for the first building's
+		aamo_build_money_trigger = yes
+		# Not for a country that keeps its manpower buildings closed (last: it
+		# walks every location)
+		aamo_manpower_buildings_open_trigger = yes
+	}
+	effect = {
+		# The year's counter of buildings begun (set_variable, effects.log:11256)
+		set_variable = {
+			name = aamo_built_this_year
+			value = 0
+		}
+		# Today's reading, kept in the save: the year, and what the money gate reads -
+		# last month's balance, the monthly income, and what the income line's own value comes to
+		# while the year's counter stands at 0 (three tenths of what
+		# monthly_income_total reads, which is a part of the month's income only).
+		# A variable takes the NUMBER of that day: any value or
+		# script value is a legal set_variable value (effects.log:11258-11260);
+		# vanilla stores gold so and reads it back as a number
+		# (scripted_effects/holy_war_effects.txt:281, :296), and the year
+		# (expedition_types/hajj_caravan.txt:66); monthly_balance and
+		# monthly_income_total are values in vanilla's own math
+		# (events/situations/italian_wars.txt:1815,
+		# country_interactions/gra_trade_prestige_silk.txt:11). Written every year
+		# the builder's trigger passes, whether or not a location then takes a
+		# building.
+		set_variable = {
+			name = aamo_read_year
+			value = current_year
+		}
+		set_variable = {
+			name = aamo_read_balance
+			value = monthly_balance
+		}
+		set_variable = {
+			name = aamo_read_income
+			value = monthly_income_total
+		}
+		set_variable = {
+			name = aamo_read_door
+			value = aamo_build_next_income_balance_value
+		}
+		# Barracks Priority - If the country has the barracks advance, try to build it first
+		# SAFE LOOP: Even if AI meets the conditions in one year, it can perform this operation at most 12 times. This prevents infinite loops and ensures a more balanced construction approach.
+		# The unemployed-peasants gate stays in the towns and cities (the author, 2026-11-25): a town
+		# building's workers are promoted from its peasants.
+		if = {
+			limit = {
+				has_advance = barracks_advance
+			}
+			while = {
+				count = 12
+				ordered_owned_location = {
+					limit = {
+						# The money first: when it fails, no location is looked at further
+						owner = {
+							can_pay_price = price:p_building_age_4_reformation
+							aamo_build_money_trigger = yes
+						}
+						can_build_building = building_type:barracks
+						unemployed_pops_of_pop_type_in_location = {
+							pop_type = pop_type:peasants
+							value >= 1
+						}
+						# YENİ KAPI: BİNA MAX SEVİYEDEYSE VEYA ŞU AN İNŞA EDİLİYORSA PAS GEÇ!
+						NOT = {
+							any_buildings_in_location = {
+								building_type = building_type:barracks
+								OR = {
+									is_at_max_level = yes
+									building_levels_under_construction > 0
+								}
+							}
+						}
+						# Not where a manpower building stands closed: a level on it gives nothing, and barracks
+						# or a camp would go up over the closed armory or training fields they make obsolete
+						NOT = {
+							any_buildings_in_location = {
+								is_opened = no
+								OR = {
+									building_type = building_type:armory
+									building_type = building_type:barracks
+									building_type = building_type:training_fields
+									building_type = building_type:regimental_camp
+								}
+							}
+						}
+						# PROTECTION: Select if this variable does not exist (That is, if it has not been selected before)
+						NOT = {
+							has_variable = aamo_just_built_here
+						}
+					}
+					order_by = local_control
+					max = 1
+					check_range_bounds = no
+					construct_building = {
+						building_type = building_type:barracks
+						cost_multiplier = 1
+						cost_multiplier_reason = "aamo_fair_investment"
+					}
+					# Counted in the save, on the location and on its owner (never removed)
+					aamo_count_building_begun_effect = yes
+					# SET VARIABLE: Set the variable to 1 so that this location is not selected again in subsequent iterations
+					set_variable = {
+						name = aamo_just_built_here
+						value = 1
+					}
+					# One more building begun this year: the next one needs a larger balance
+					owner = {
+						change_variable = {
+							name = aamo_built_this_year
+							add = 1
+						}
+					}
+				}
+			}
+		}
+		# Armory - only while the country lacks the barracks advance (barracks make the armory obsolete), if it has the armory advance
+		else_if = {
+			limit = {
+				has_advance = armory_advance
+			}
+			while = {
+				count = 12
+				ordered_owned_location = {
+					limit = {
+						# The money first: when it fails, no location is looked at further
+						owner = {
+							can_pay_price = price:p_building_age_2_renaissance
+							aamo_build_money_trigger = yes
+						}
+						can_build_building = building_type:armory
+						unemployed_pops_of_pop_type_in_location = {
+							pop_type = pop_type:peasants
+							value >= 1
+						}
+						# LIMIT CONTROL: If the armory is already at max level or under construction, don't build it!
+						NOT = {
+							any_buildings_in_location = {
+								building_type = building_type:armory
+								OR = {
+									is_at_max_level = yes
+									building_levels_under_construction > 0
+								}
+							}
+						}
+						# Not where a manpower building stands closed: a level on it gives nothing, and barracks
+						# or a camp would go up over the closed armory or training fields they make obsolete
+						NOT = {
+							any_buildings_in_location = {
+								is_opened = no
+								OR = {
+									building_type = building_type:armory
+									building_type = building_type:barracks
+									building_type = building_type:training_fields
+									building_type = building_type:regimental_camp
+								}
+							}
+						}
+						# PROTECTION: Select if this variable does not exist (That is, if it has not been selected before)
+						NOT = {
+							has_variable = aamo_just_built_here
+						}
+					}
+					order_by = local_control
+					max = 1
+					check_range_bounds = no
+					construct_building = {
+						building_type = building_type:armory
+						cost_multiplier = 1
+						cost_multiplier_reason = "aamo_fair_investment"
+					}
+					# Counted in the save, on the location and on its owner (never removed)
+					aamo_count_building_begun_effect = yes
+					# SET VARIABLE: Set the variable to 1 so that this location is not selected again in subsequent iterations
+					set_variable = {
+						name = aamo_just_built_here
+						value = 1
+					}
+					# One more building begun this year: the next one needs a larger balance
+					owner = {
+						change_variable = {
+							name = aamo_built_this_year
+							add = 1
+						}
+					}
+				}
+			}
+		}
+		# Rural land: regimental camps once unlocked (age 5, in the Military Revolution's tree,
+		# advances/1_building_unlocks.txt:753-760), training fields before (age 3, :735-742). A
+		# building that names no price costs its unlock age's (prices/01_buildings.txt:81-98; a
+		# save's construction records carry p_building_age_3_discovery for training fields). No
+		# unemployed-peasants gate here: vanilla's own AI builds these two without one
+		# (AI_ignore_available_worker_flag = yes, manpower_buildings.txt:152, :244). Not below a
+		# quarter of control. NOT YET SEEN IN A GAME: the camp branch - no country held its
+		# advance before 1607 in the observer games read.
+		if = {
+			limit = {
+				has_advance = regimental_camp_advance
+			}
+			while = {
+				count = 12
+				ordered_owned_location = {
+					limit = {
+						# The money first: when it fails, no location is looked at further
+						owner = {
+							can_pay_price = price:p_building_age_5_absolutism
+							aamo_build_money_trigger = yes
+						}
+						can_build_building = building_type:regimental_camp
+						local_control >= 0.25
+						# Not at its highest level or under construction
+						NOT = {
+							any_buildings_in_location = {
+								building_type = building_type:regimental_camp
+								OR = {
+									is_at_max_level = yes
+									building_levels_under_construction > 0
+								}
+							}
+						}
+						# Not where a manpower building stands closed: a level on it gives nothing, and barracks
+						# or a camp would go up over the closed armory or training fields they make obsolete
+						NOT = {
+							any_buildings_in_location = {
+								is_opened = no
+								OR = {
+									building_type = building_type:armory
+									building_type = building_type:barracks
+									building_type = building_type:training_fields
+									building_type = building_type:regimental_camp
+								}
+							}
+						}
+						# PROTECTION: Select if this variable does not exist (That is, if it has not been selected before)
+						NOT = {
+							has_variable = aamo_just_built_here
+						}
+					}
+					order_by = local_control
+					max = 1
+					check_range_bounds = no
+					construct_building = {
+						building_type = building_type:regimental_camp
+						cost_multiplier = 1
+						cost_multiplier_reason = "aamo_fair_investment"
+					}
+					# Counted in the save, on the location and on its owner (never removed)
+					aamo_count_building_begun_effect = yes
+					# SET VARIABLE: Set the variable to 1 so that this location is not selected again in subsequent iterations
+					set_variable = {
+						name = aamo_just_built_here
+						value = 1
+					}
+					# One more building begun this year: the next one needs a larger balance
+					owner = {
+						change_variable = {
+							name = aamo_built_this_year
+							add = 1
+						}
+					}
+				}
+			}
+		}
+		# Training fields - while the country lacks the regimental camp's advance
+		else_if = {
+			limit = {
+				has_advance = training_fields_advance
+			}
+			while = {
+				count = 12
+				ordered_owned_location = {
+					limit = {
+						# The money first: when it fails, no location is looked at further
+						owner = {
+							can_pay_price = price:p_building_age_3_discovery
+							aamo_build_money_trigger = yes
+						}
+						can_build_building = building_type:training_fields
+						local_control >= 0.25
+						# Not at its highest level or under construction
+						NOT = {
+							any_buildings_in_location = {
+								building_type = building_type:training_fields
+								OR = {
+									is_at_max_level = yes
+									building_levels_under_construction > 0
+								}
+							}
+						}
+						# Not where a manpower building stands closed: a level on it gives nothing, and barracks
+						# or a camp would go up over the closed armory or training fields they make obsolete
+						NOT = {
+							any_buildings_in_location = {
+								is_opened = no
+								OR = {
+									building_type = building_type:armory
+									building_type = building_type:barracks
+									building_type = building_type:training_fields
+									building_type = building_type:regimental_camp
+								}
+							}
+						}
+						# PROTECTION: Select if this variable does not exist (That is, if it has not been selected before)
+						NOT = {
+							has_variable = aamo_just_built_here
+						}
+					}
+					order_by = local_control
+					max = 1
+					check_range_bounds = no
+					construct_building = {
+						building_type = building_type:training_fields
+						cost_multiplier = 1
+						cost_multiplier_reason = "aamo_fair_investment"
+					}
+					# Counted in the save, on the location and on its owner (never removed)
+					aamo_count_building_begun_effect = yes
+					# SET VARIABLE: Set the variable to 1 so that this location is not selected again in subsequent iterations
+					set_variable = {
+						name = aamo_just_built_here
+						value = 1
+					}
+					# One more building begun this year: the next one needs a larger balance
+					owner = {
+						change_variable = {
+							name = aamo_built_this_year
+							add = 1
+						}
+					}
+				}
+			}
+		}
+		# The construct_building calls of this year, kept beside the reading before
+		# the year's counter is removed (0 when no location took a building)
+		set_variable = {
+			name = aamo_read_built
+			value = var:aamo_built_this_year
+		}
+		# Each reading is read once as a value, so that the engine's load check does
+		# not log it as set and never used (scripted_effects/aamo_builder_effects.txt
+		# says why); the if has no body on purpose
+		if = {
+			limit = {
+				var:aamo_read_year >= 1
+				var:aamo_read_balance >= 1
+				var:aamo_read_income >= 1
+				var:aamo_read_door >= 1
+				var:aamo_read_built >= 1
+			}
+		}
+		# CLEANING AFTER LOOP ENDS (Garbage Collection)
+		# We delete all the variables we assigned so that it can be run again next year.
+		every_owned_location = {
+			limit = {
+				has_variable = aamo_just_built_here
+			}
+			remove_variable = aamo_just_built_here
+		}
+		remove_variable = aamo_built_this_year
+	}
+}
+
+# Ship Laying Helper (1.3.0): a naval power lays down one ship a month - three
+# transports, then a warship (a galley for the Mediterranean powers until the
+# Age of Absolutism, a heavy ship otherwise) - in its capital's port or another port it
+# controls, paid in gold and the ship's crew in sailors (aamo_naval_effects.txt).
+# Who: the 23
+# naval powers of aamo_scripted_triggers.txt, inside AAMO's scope. When: at
+# peace or in a war it only defends, with the menu's ship balance (100 by
+# default), a sailor pool at least half full (the menu's share) that still
+# grows, and a regular navy still below the
+# menu's share of the navy the engine expects for it (75% by default;
+# aamo_settings_values.txt). Why: a transport carries a quarter of a regiment
+# in the first age (transport_capacity, 00_age_templates_navy.txt:40) and the
+# base game keeps AI navies at 20-84% of their demographic value by age
+# (age/00_default.txt:9), so armies sat on the shore. The cycle is a country
+# variable (set_variable / change_variable, effects.log:10391 and :1064;
+# var:x >= n as vanilla's flavor events read their counters).
+aamo_major_ship_spawning_helper = {
+	trigger = {
+		# Off in the CMF menu (aamo_cmm_effects.txt)
+		NOT = { has_global_variable = aamo_ships_off }
+		is_ai = yes
+		aamo_naval_power_trigger = yes
+		aamo_naval_scope_trigger = yes
+		has_ports = yes
+		current_year <= aamo_end_year_value
+		OR = {
+			at_war = no
+			AND = {
+				any_current_war = {
+					is_a_defender = root
+				}
+				NOT = {
+					any_current_war = {
+						is_an_attacker = root
+					}
+				}
+			}
+		}
+		monthly_balance >= aamo_ship_balance_value
+		# The sailor pool and its growth, as the army reads its manpower: the
+		# menu's share of the maximum (sailors_percentage, triggers.log:10215;
+		# vanilla reads >= 0.90 and > 0.5) and a pool that grows at all
+		# (monthly_sailors, triggers.log:8524; vanilla's own gate is > 0).
+		sailors_percentage >= aamo_sailor_pool_value
+		monthly_sailors > 0
+		regular_navy_size < aamo_navy_ceiling_value
+	}
+	effect = {
+		if = {
+			limit = { NOT = { has_variable = aamo_ship_cycle } }
+			set_variable = { name = aamo_ship_cycle value = 0 }
+		}
+		# Every fourth ship a warship, the escort of three transports: a galley
+		# for the Mediterranean powers until the Age of Absolutism, a heavy ship
+		# where one can be built (none before the early carrack, age 2), a
+		# fourth transport otherwise, so no month is wasted.
+		if = {
+			limit = { var:aamo_ship_cycle >= 3 }
+			if = {
+				limit = {
+					aamo_galley_power_trigger = yes
+					NOT = { current_age = age_5_absolutism }
+					NOT = { current_age = age_6_revolutions }
+					can_build_units_of_category = sub_unit_category:navy_galley
+				}
+				aamo_spawn_or_fail_galley_effect = yes
+			}
+			else_if = {
+				limit = { can_build_units_of_category = sub_unit_category:navy_heavy_ship }
+				aamo_spawn_or_fail_heavy_ship_effect = yes
+			}
+			else = {
+				aamo_spawn_or_fail_transport_effect = yes
+			}
+			set_variable = { name = aamo_ship_cycle value = 0 }
+		}
+		else = {
+			aamo_spawn_or_fail_transport_effect = yes
+			change_variable = { name = aamo_ship_cycle add = 1 }
+		}
+	}
+}
+
+# Dock Building Helper (1.3.0): a naval power builds the best sailor building
+# it has unlocked in up to four of its ports a year, at the normal price
+# (aamo_naval_effects.txt, aamo_build_dock_line_effect). Why: no sailor
+# building is important for the AI in vanilla, and the ships the monthly
+# helper lays down need crews - an AI England of 1450 held 1,650 sailors at
+# most. Who: the 23 naval powers inside AAMO's scope, with ports, at the
+# menu's build balance (75) or better, while Build Docks is on.
+aamo_major_dock_building_helper = {
+	trigger = {
+		# Off in the CMF menu (aamo_cmm_effects.txt)
+		NOT = { has_global_variable = aamo_docks_off }
+		monthly_balance >= aamo_build_balance_value
+		is_ai = yes
+		aamo_naval_power_trigger = yes
+		aamo_naval_scope_trigger = yes
+		has_ports = yes
+		current_year <= aamo_end_year_value
+	}
+	effect = {
+		# The best of the line the country has unlocked (1_building_unlocks.txt:
+		# dry_dock_advance, shipyard_advance, grand_shipyard_advance,
+		# naval_base_advance, dock_advance at :722), at its age's price. A location's
+		# can_build_building checks local requirements only, so the advance is asked here.
+		if = {
+			limit = { has_advance = naval_base_advance }
+			aamo_build_dock_line_effect = { building = naval_base price = p_building_age_6_revolutions }
+		}
+		else_if = {
+			limit = { has_advance = grand_shipyard_advance }
+			aamo_build_dock_line_effect = { building = grand_shipyard price = p_building_age_5_absolutism }
+		}
+		else_if = {
+			limit = { has_advance = shipyard_advance }
+			aamo_build_dock_line_effect = { building = shipyard price = p_building_age_4_reformation }
+		}
+		else_if = {
+			limit = { has_advance = dry_dock_advance }
+			aamo_build_dock_line_effect = { building = dry_dock price = p_building_age_3_discovery }
+		}
+		else_if = {
+			limit = { has_advance = dock_advance }
+			aamo_build_dock_line_effect = { building = dock price = p_building_age_2_renaissance }
+		}
+	}
+}
